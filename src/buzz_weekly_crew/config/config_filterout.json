@@ -1,0 +1,193 @@
+{
+    "sites":
+    [
+        {   
+            "blog_code": "SILFR",            
+            "blog_name": "Silicon.fr",
+            "filter_out_sites": [
+                "github.com",
+                "emploi.lefigaro.fr",
+                "e-marketing.fr",
+                "ecommercemag.fr",
+                "relationclientmag.fr",
+                "silicon.fr",
+                "decision-achats.fr",
+                "daf-mag.fr",
+                "itespresso.fr",
+                "channelbiz.fr",
+                "zonebourse.com"
+            ]
+        },          
+        {   
+            "blog_code": "EMKG",            
+            "blog_name": "E-marketing.fr",
+            "filter_out_sites": [
+                "github.com",
+                "emploi.lefigaro.fr",
+                "e-marketing.fr",
+                "ecommercemag.fr",
+                "relationclientmag.fr",
+                "silicon.fr",
+                "decision-achats.fr",
+                "daf-mag.fr",
+                "itespresso.fr",
+                "channelbiz.fr",
+                "zonebourse.com"                
+            ]
+        },
+        {   
+            "blog_code": "DAF",                        
+            "blog_name": "Daf-mag.fr",
+            "filter_out_sites": [
+                "github.com",
+                "emploi.lefigaro.fr",
+                "e-marketing.fr",
+                "ecommercemag.fr",
+                "relationclientmag.fr",
+                "silicon.fr",
+                "decision-achats.fr",
+                "daf-mag.fr",
+                "itespresso.fr",
+                "clubic.com",
+                "channelbiz.fr",
+                "zonebourse.com"                
+            ]
+
+        },
+        {   
+            "blog_code": "ECO",
+            "blog_name": "Ecommercemag.fr",
+            "filter_out_sites": [
+                "github.com",
+                "emploi.lefigaro.fr",
+                "e-marketing.fr",
+                "ecommercemag.fr",
+                "relationclientmag.fr",
+                "silicon.fr",
+                "decision-achats.fr",
+                "daf-mag.fr",
+                "itespresso.fr",
+                "channelbiz.fr",
+                "zonebourse.com"                
+            ]
+        },
+        {
+        "blog_code": "AC",
+        "blog_name": "Actionco.fr",
+            "filter_out_sites": [
+                "github.com",
+                "emploi.lefigaro.fr",
+                "e-marketing.fr",
+                "ecommercemag.fr",
+                "relationclientmag.fr",
+                "silicon.fr",
+                "decision-achats.fr",
+                "daf-mag.fr",
+                "itespresso.fr",
+                "channelbiz.fr",
+                "zonebourse.com"                
+            ]
+        },
+        {
+        "blog_code": "DA",
+        "blog_name": "Decision-Achats.fr",
+            "filter_out_sites": [
+                "github.com",
+                "emploi.lefigaro.fr",
+                "e-marketing.fr",
+                "ecommercemag.fr",
+                "relationclientmag.fr",
+                "silicon.fr",
+                "decision-achats.fr",
+                "daf-mag.fr",
+                "itespresso.fr",
+                "channelbiz.fr",
+                "zonebourse.com"                
+            ]
+        },
+        {
+            "blog_code": "RC",
+            "blog_name": "RelationclientMag.fr",
+            "filter_out_sites": [
+                "github.com",
+                "emploi.lefigaro.fr",
+                "e-marketing.fr",
+                "ecommercemag.fr",
+                "relationclientmag.fr",
+                "silicon.fr",
+                "decision-achats.fr",
+                "daf-mag.fr",
+                "itespresso.fr",
+                "channelbiz.fr",
+                "zonebourse.com"                
+            ]
+        },
+        {
+            "blog_code": "CEM",
+            "blog_name": "Chefdentreprise.com",
+            "filter_out_sites": [
+                "github.com",
+                "emploi.lefigaro.fr",
+                "e-marketing.fr",
+                "ecommercemag.fr",
+                "relationclientmag.fr",
+                "silicon.fr",
+                "decision-achats.fr",
+                "daf-mag.fr",
+                "itespresso.fr",
+                "channelbiz.fr",
+                "zonebourse.com"                
+            ]
+        },
+        {   
+            "blog_code": "IA",
+            "blog_name": "IA, IA Générative, LLM et Machine Learning",
+            "filter_out_sites": [
+                "github.com",
+                "emploi.lefigaro.fr",
+                "e-marketing.fr",
+                "ecommercemag.fr",
+                "relationclientmag.fr",
+                "silicon.fr",
+                "decision-achats.fr",
+                "daf-mag.fr",
+                "itespresso.fr",
+                "channelbiz.fr"
+            ]
+        },
+        {
+            "blog_code": "SEO",
+            "blog_name": "Veille SEO",
+            "filter_out_sites": [
+                "github.com",
+                "emploi.lefigaro.fr",
+                "e-marketing.fr",
+                "ecommercemag.fr",
+                "relationclientmag.fr",
+                "silicon.fr",
+                "decision-achats.fr",
+                "daf-mag.fr",
+                "itespresso.fr",
+                "channelbiz.fr"
+            ]
+        },
+        {
+            "blog_code": "DE",
+            "blog_name": "Data Engineer",
+            "filter_out_sites": [
+                "github.com",
+                "emploi.lefigaro.fr",
+                "e-marketing.fr",
+                "ecommercemag.fr",
+                "relationclientmag.fr",
+                "silicon.fr",
+                "decision-achats.fr",
+                "daf-mag.fr",
+                "itespresso.fr",
+                "channelbiz.fr"
+            ]
+
+        }
+
+    ]
+}  

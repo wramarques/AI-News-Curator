@@ -1,0 +1,667 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": { "type": "grafana", "uid": "-- Grafana --" },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": ["buzz-weekly-crew", "jobs", "scrapers"],
+  "time": { "from": "now-24h", "to": "now" },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Buzz Weekly Crew — Jobs & Scrapers",
+  "uid": "buzz-jobs-overview",
+  "version": 1,
+
+  "templating": {
+    "list": [
+      {
+        "current": {},
+        "datasource": { "type": "postgres", "uid": "buzz-postgres" },
+        "definition": "SELECT DISTINCT scraper FROM jobs ORDER BY 1",
+        "hide": 0,
+        "includeAll": true,
+        "multi": true,
+        "name": "scraper",
+        "options": [],
+        "query": "SELECT DISTINCT scraper FROM jobs ORDER BY 1",
+        "refresh": 2,
+        "regex": "",
+        "sort": 1,
+        "type": "query",
+        "label": "Scraper"
+      },
+      {
+        "current": {},
+        "datasource": { "type": "postgres", "uid": "buzz-postgres" },
+        "definition": "SELECT DISTINCT site_id FROM jobs ORDER BY 1",
+        "hide": 0,
+        "includeAll": true,
+        "multi": true,
+        "name": "site_id",
+        "options": [],
+        "query": "SELECT DISTINCT site_id FROM jobs ORDER BY 1",
+        "refresh": 2,
+        "regex": "",
+        "sort": 1,
+        "type": "query",
+        "label": "Site"
+      }
+    ]
+  },
+
+  "panels": [
+
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Total Jobs",
+      "datasource": { "type": "postgres", "uid": "buzz-postgres" },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "buzz-postgres" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(*) AS total FROM jobs WHERE $__timeFilter(created_at)",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "mappings": [],
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "blue", "value": null }] }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 0 }
+    },
+
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Taux de Succès",
+      "datasource": { "type": "postgres", "uid": "buzz-postgres" },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "buzz-postgres" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT ROUND(100.0 * SUM(CASE WHEN status='success' THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0), 1) AS success_rate FROM jobs WHERE $__timeFilter(created_at) AND status IN ('success', 'failed')",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "orange", "value": 50 },
+              { "color": "green", "value": 80 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 0 }
+    },
+
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "En cours",
+      "datasource": { "type": "postgres", "uid": "buzz-postgres" },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "buzz-postgres" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(*) AS running FROM jobs WHERE status = 'running'",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 1 },
+              { "color": "orange", "value": 4 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 0 }
+    },
+
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Articles extraits",
+      "datasource": { "type": "postgres", "uid": "buzz-postgres" },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "buzz-postgres" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COALESCE(SUM(articles_count), 0) AS articles FROM jobs WHERE $__timeFilter(created_at) AND status = 'success'",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "mappings": [],
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 0 }
+    },
+
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Durée Moyenne (succès)",
+      "datasource": { "type": "postgres", "uid": "buzz-postgres" },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "buzz-postgres" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT ROUND(AVG(EXTRACT(EPOCH FROM (finished_at - started_at))), 0) AS avg_s FROM jobs WHERE $__timeFilter(created_at) AND status = 'success' AND started_at IS NOT NULL AND finished_at IS NOT NULL",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "unit": "s",
+          "mappings": [],
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "blue", "value": null }] }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 16, "y": 0 }
+    },
+
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Erreurs",
+      "datasource": { "type": "postgres", "uid": "buzz-postgres" },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "buzz-postgres" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(*) AS failed FROM jobs WHERE $__timeFilter(created_at) AND status = 'failed'",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 1 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 20, "y": 0 }
+    },
+
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Activité des Jobs (par scraper)",
+      "datasource": { "type": "postgres", "uid": "buzz-postgres" },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "buzz-postgres" },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  $__timeGroup(created_at, '$__interval', 0) AS time,\n  COUNT(*) FILTER (WHERE scraper = 'bing')     AS \"bing\",\n  COUNT(*) FILTER (WHERE scraper = 'feed')     AS \"feed\",\n  COUNT(*) FILTER (WHERE scraper = 'mastodon') AS \"mastodon\",\n  COUNT(*) FILTER (WHERE scraper = 'crew')     AS \"crew\"\nFROM jobs\nWHERE $__timeFilter(created_at)\nGROUP BY 1\nORDER BY 1",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "tooltip": { "mode": "multi", "sort": "none" },
+        "legend": { "calcs": ["sum"], "displayMode": "table", "placement": "bottom", "showLegend": true }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "gradientMode": "none",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "showPoints": "auto",
+            "stacking": { "group": "A", "mode": "normal" },
+            "spanNulls": false
+          },
+          "mappings": [],
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 9, "w": 15, "x": 0, "y": 4 }
+    },
+
+    {
+      "id": 8,
+      "type": "barchart",
+      "title": "Répartition Statut × Scraper",
+      "datasource": { "type": "postgres", "uid": "buzz-postgres" },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "buzz-postgres" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  scraper,\n  SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END) AS success,\n  SUM(CASE WHEN status = 'failed'  THEN 1 ELSE 0 END) AS failed,\n  SUM(CASE WHEN status = 'running' THEN 1 ELSE 0 END) AS running,\n  SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pending\nFROM jobs\nWHERE $__timeFilter(created_at)\nGROUP BY scraper\nORDER BY scraper",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "barRadius": 0,
+        "barWidth": 0.97,
+        "fillOpacity": 80,
+        "gradientMode": "none",
+        "groupWidth": 0.7,
+        "legend": { "calcs": [], "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "orientation": "auto",
+        "showValue": "auto",
+        "stacking": "normal",
+        "tooltip": { "mode": "multi", "sort": "none" }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": { "fillOpacity": 80, "lineWidth": 1 },
+          "mappings": [],
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "success" },
+            "properties": [{ "id": "color", "value": { "fixedColor": "green", "mode": "fixed" } }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "failed" },
+            "properties": [{ "id": "color", "value": { "fixedColor": "red", "mode": "fixed" } }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "running" },
+            "properties": [{ "id": "color", "value": { "fixedColor": "yellow", "mode": "fixed" } }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "pending" },
+            "properties": [{ "id": "color", "value": { "fixedColor": "blue", "mode": "fixed" } }]
+          }
+        ]
+      },
+      "gridPos": { "h": 9, "w": 9, "x": 15, "y": 4 }
+    },
+
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Durée d'Exécution par Scraper (s)",
+      "datasource": { "type": "postgres", "uid": "buzz-postgres" },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "buzz-postgres" },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  $__timeGroup(finished_at, '$__interval') AS time,\n  ROUND(AVG(EXTRACT(EPOCH FROM (finished_at - started_at))) FILTER (WHERE scraper = 'bing'),     1) AS \"bing\",\n  ROUND(AVG(EXTRACT(EPOCH FROM (finished_at - started_at))) FILTER (WHERE scraper = 'feed'),     1) AS \"feed\",\n  ROUND(AVG(EXTRACT(EPOCH FROM (finished_at - started_at))) FILTER (WHERE scraper = 'mastodon'), 1) AS \"mastodon\",\n  ROUND(AVG(EXTRACT(EPOCH FROM (finished_at - started_at))) FILTER (WHERE scraper = 'crew'),     1) AS \"crew\"\nFROM jobs\nWHERE $__timeFilter(finished_at)\n  AND status = 'success'\n  AND started_at IS NOT NULL\n  AND finished_at IS NOT NULL\nGROUP BY 1\nORDER BY 1",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "tooltip": { "mode": "multi", "sort": "none" },
+        "legend": { "calcs": ["mean", "max"], "displayMode": "table", "placement": "bottom", "showLegend": true }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "unit": "s",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "gradientMode": "none",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "showPoints": "auto",
+            "spanNulls": true,
+            "stacking": { "group": "A", "mode": "none" }
+          },
+          "mappings": [],
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 13 }
+    },
+
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Articles Sélectionnés (crew)",
+      "datasource": { "type": "postgres", "uid": "buzz-postgres" },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "buzz-postgres" },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  $__timeGroup(finished_at, '$__interval', 0) AS time,\n  COALESCE(SUM(articles_count), 0) AS \"articles\"\nFROM jobs\nWHERE $__timeFilter(finished_at)\n  AND status = 'success'\n  AND scraper = 'crew'\nGROUP BY 1\nORDER BY 1",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "tooltip": { "mode": "single", "sort": "none" },
+        "legend": { "calcs": ["sum", "max"], "displayMode": "table", "placement": "bottom", "showLegend": true }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "fixedColor": "purple", "mode": "fixed" },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 20,
+            "gradientMode": "opacity",
+            "lineWidth": 2,
+            "pointSize": 6,
+            "showPoints": "always",
+            "spanNulls": false,
+            "stacking": { "group": "A", "mode": "none" }
+          },
+          "mappings": [],
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 13 }
+    },
+
+    {
+      "id": 11,
+      "type": "table",
+      "title": "Jobs Récents",
+      "datasource": { "type": "postgres", "uid": "buzz-postgres" },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "buzz-postgres" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  job_number                                       AS \"#\",\n  scraper,\n  site_id,\n  status,\n  mode,\n  created_at AT TIME ZONE 'UTC'                    AS created_at,\n  CASE\n    WHEN finished_at IS NOT NULL AND started_at IS NOT NULL\n    THEN EXTRACT(EPOCH FROM (finished_at - started_at))::int\n  END                                              AS \"durée (s)\",\n  articles_count                                   AS articles,\n  LEFT(COALESCE(error, ''), 120)                   AS error\nFROM jobs\nORDER BY created_at DESC\nLIMIT 100",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "cellHeight": "sm",
+        "footer": { "countRows": false, "fields": "", "reducer": ["sum"], "show": false },
+        "showHeader": true,
+        "sortBy": [{ "desc": true, "displayName": "created_at" }]
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "custom": {
+            "align": "auto",
+            "cellOptions": { "type": "auto" },
+            "filterable": true,
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "status" },
+            "properties": [
+              { "id": "custom.cellOptions", "value": { "type": "color-background" } },
+              {
+                "id": "mappings",
+                "value": [
+                  { "type": "value", "options": { "success": { "color": "green",  "index": 0, "text": "success" } } },
+                  { "type": "value", "options": { "failed":  { "color": "red",    "index": 1, "text": "failed"  } } },
+                  { "type": "value", "options": { "running": { "color": "yellow", "index": 2, "text": "running" } } },
+                  { "type": "value", "options": { "pending": { "color": "blue",   "index": 3, "text": "pending" } } }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "#" },
+            "properties": [{ "id": "custom.width", "value": 55 }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "created_at" },
+            "properties": [{ "id": "custom.width", "value": 185 }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "durée (s)" },
+            "properties": [
+              { "id": "custom.width", "value": 90 },
+              { "id": "unit", "value": "s" }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "error" },
+            "properties": [{ "id": "custom.width", "value": 320 }]
+          }
+        ]
+      },
+      "gridPos": { "h": 12, "w": 24, "x": 0, "y": 22 }
+    },
+
+    {
+      "id": 12,
+      "type": "table",
+      "title": "Erreurs Récentes",
+      "datasource": { "type": "postgres", "uid": "buzz-postgres" },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "buzz-postgres" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  job_number                    AS \"#\",\n  scraper,\n  site_id,\n  created_at AT TIME ZONE 'UTC' AS \"date\",\n  error\nFROM jobs\nWHERE status = 'failed'\n  AND error IS NOT NULL\n  AND $__timeFilter(created_at)\nORDER BY created_at DESC\nLIMIT 50",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "cellHeight": "sm",
+        "footer": { "countRows": false, "fields": "", "reducer": ["sum"], "show": false },
+        "showHeader": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "custom": {
+            "align": "auto",
+            "cellOptions": { "type": "auto" },
+            "filterable": true,
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "#" },
+            "properties": [{ "id": "custom.width", "value": 55 }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "date" },
+            "properties": [{ "id": "custom.width", "value": 185 }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "error" },
+            "properties": [{ "id": "custom.width", "value": 600 }]
+          }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 34 }
+    },
+
+    {
+      "id": 13,
+      "type": "table",
+      "title": "Logs Applicatifs",
+      "datasource": { "type": "postgres", "uid": "buzz-postgres" },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "buzz-postgres" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  jl.ts AT TIME ZONE 'UTC' AS ts,\n  j.job_number             AS job,\n  j.scraper,\n  j.site_id,\n  jl.level,\n  jl.message\nFROM job_logs jl\nJOIN jobs j ON j.job_id = jl.job_id\nWHERE $__timeFilter(jl.ts)\nORDER BY jl.ts DESC\nLIMIT 200",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "cellHeight": "sm",
+        "footer": { "countRows": false, "fields": "", "reducer": ["sum"], "show": false },
+        "showHeader": true,
+        "sortBy": [{ "desc": true, "displayName": "ts" }]
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "custom": {
+            "align": "auto",
+            "cellOptions": { "type": "auto" },
+            "filterable": true,
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "ts" },
+            "properties": [{ "id": "custom.width", "value": 185 }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "job" },
+            "properties": [{ "id": "custom.width", "value": 55 }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "level" },
+            "properties": [
+              { "id": "custom.width", "value": 80 },
+              { "id": "custom.cellOptions", "value": { "type": "color-background" } },
+              {
+                "id": "mappings",
+                "value": [
+                  { "type": "value", "options": { "ERROR":   { "color": "red",    "index": 0 } } },
+                  { "type": "value", "options": { "WARNING": { "color": "orange", "index": 1 } } },
+                  { "type": "value", "options": { "INFO":    { "color": "blue",   "index": 2 } } },
+                  { "type": "value", "options": { "DEBUG":   { "color": "gray",   "index": 3 } } }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": { "h": 12, "w": 24, "x": 0, "y": 42 }
+    }
+
+  ]
+}

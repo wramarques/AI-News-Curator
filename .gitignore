@@ -1,0 +1,16 @@
+.env
+env_crewai/
+__pycache__/
+generated/*
+/cache/*
+/twitter/*
+/output/
+/short_urls/
+/logs/
+/chrome-data/*
+/crewing.json
+docker/pgadmin/servers.json
+job
+token.json
+credentials-application.json
+.claude/settings.json

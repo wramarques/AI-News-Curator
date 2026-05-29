@@ -1,0 +1,63 @@
+# Buzz Weekly Crew — Dépendances 
+# Installer : pip install -r requirements.txt
+
+# ── Orchestration IA ──────────────────────────────
+crewai[tools]==1.13.0
+crewai-tools==1.13.0
+litellm==1.83.0
+langchain==1.2.14
+langchain-core==1.2.25
+langchain-openai==1.1.12
+langchain-text-splitters==1.1.1
+
+# ── LLM / Embeddings ─────────────────────────────
+sentence-transformers==5.3.0
+transformers==5.5.0
+torch==2.11.0
+
+# ── API web ──────────────────────────────────────
+fastapi==0.135.3
+uvicorn[standard]==0.42.0
+python-socketio==5.16.1
+SQLAlchemy==2.0.49
+psycopg2-binary==2.9.11
+
+# ── Scraping / Feeds ─────────────────────────────
+selenium==4.41.0
+webdriver-manager==4.0.2
+feedparser==6.0.12
+beautifulsoup4==4.13.5
+botasaurus==4.0.97
+requests==2.32.5
+
+# ── Extraction de données ─────────────────────────
+google-search-results==2.4.2
+
+# ── Email / Google API ───────────────────────────
+google-api-python-client==2.193.0
+google-auth==2.49.1
+google-auth-oauthlib==1.3.1
+
+# ── Data / ML ────────────────────────────────────
+numpy==2.4.4
+pandas==3.0.2
+scikit-learn==1.8.0
+joblib==1.5.3
+
+# ── Validation / Config ───────────────────────────
+pydantic==2.11.10
+python-dotenv==1.1.1
+PyJWT==2.12.1
+
+# ── Scheduling ───────────────────────────────────
+APScheduler==3.11.2
+
+# ── Utilitaires ──────────────────────────────────
+markdown2==2.5.5
+Unidecode==1.4.0
+termcolor==3.3.0
+tqdm==4.67.3
+
+# ── Dev / Tests ───────────────────────────────────
+pytest==9.0.2
+httpx==0.28.1

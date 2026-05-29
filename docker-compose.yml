@@ -1,0 +1,294 @@
+version: '3.8'
+
+networks:
+  buzz-crew-network:
+    driver: bridge
+
+volumes:
+  buzz-crew-pgdata:
+  buzz-crew-grafana-data:
+  buzz-crew-pgadmin-data:
+  buzz-crew-ollama-models:
+  buzz-crew-hf-cache:
+  buzz-crew-airflow-logs:
+
+services:
+
+  buzz-crew-postgres:
+    build:
+      context: .
+      dockerfile: docker/postgres/Dockerfile
+      network: host
+    container_name: buzz-crew-postgres
+    environment:
+      POSTGRES_DB: buzzjobs
+      POSTGRES_USER: buzz
+      POSTGRES_PASSWORD: buzz
+    ports:
+      - "55432:5432"
+    volumes:
+      - buzz-crew-pgdata:/var/lib/postgresql/data
+    networks:
+      - buzz-crew-network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+          cpus: '1.0'
+        reservations:
+          memory: 128m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U buzz -d buzzjobs"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  buzz-crew-grafana:
+    image: grafana/grafana:11.0.0
+    container_name: buzz-crew-grafana
+    ports:
+      - "3001:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - buzz-crew-grafana-data:/var/lib/grafana
+      - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboard:/var/lib/grafana/dashboards:ro
+    networks:
+      - buzz-crew-network
+    depends_on:
+      - buzz-crew-postgres
+    restart: unless-stopped
+    deploy:
+      resources:
+        reservations:
+          memory: 64m
+
+  buzz-crew-pgadmin:
+    image: dpage/pgadmin4:8
+    container_name: buzz-crew-pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@buzz.localhost.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
+    ports:
+      - "5051:80"
+    volumes:
+      - buzz-crew-pgadmin-data:/var/lib/pgadmin
+      - ./docker/pgadmin/servers.json:/pgadmin4/servers.json:ro
+    networks:
+      - buzz-crew-network
+    depends_on:
+      buzz-crew-postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    deploy:
+      resources:
+        reservations:
+          memory: 128m
+
+  buzz-crew-ollama:
+    build:
+      context: ./docker/ollama
+      dockerfile: Dockerfile
+      network: host
+    container_name: buzz-crew-ollama
+    env_file: .env
+    environment:
+      - LOCAL_MODEL_NAME=${LOCAL_MODEL_NAME:-ollama/gemma3:1b}
+    ports:
+      - "11435:11434"
+    volumes:
+      - buzz-crew-ollama-models:/root/.ollama
+    networks:
+      - buzz-crew-network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 6g
+          cpus: '4.0'
+        reservations:
+          memory: 1g
+
+  buzz-crew-scrapers-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      network: host
+    container_name: buzz-crew-scrapers-api
+    env_file: .env
+    environment:
+      - POSTGRES_URL=postgresql://buzz:buzz@buzz-crew-postgres:5432/buzzjobs
+      - CONFIG_PATH_FILE=/app/src/buzz_weekly_crew/config/config.json
+      - CONFIG_FILTER_OUT_PATH_FILE=/app/src/buzz_weekly_crew/config/config_filterout.json
+      - SCRAPERS_DB_LOG_ENABLED=${SCRAPERS_DB_LOG_ENABLED:-true}
+      - SCRAPERS_APP_LOG_LEVEL=${SCRAPERS_APP_LOG_LEVEL:-INFO}
+      - SCRAPERS_DB_LOG_HANDLER_LEVEL=${SCRAPERS_DB_LOG_HANDLER_LEVEL:-INFO}
+      - LOCAL_API_BASE=http://buzz-crew-ollama:11435 
+    ports:
+      - "8005:8005"
+    volumes:
+      - ./cache:/app/cache
+      - ./generated:/app/generated
+      - ./token.json:/app/token.json:ro
+    command: python -m uvicorn scrapers.api:app --host 0.0.0.0 --port 8005
+    networks:
+      - buzz-crew-network
+    depends_on:
+      buzz-crew-postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 4g
+          cpus: '3.0'
+        reservations:
+          memory: 512m
+
+  buzz-crew-short-feedback-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      network: host
+      args:
+        REQUIREMENTS: requirements-api.txt
+    container_name: buzz-crew-short-feedback-api
+    env_file: .env
+    ports:
+      - "8004:8004"
+    volumes:
+      - ./cache:/app/cache
+      - ./generated:/app/generated
+      - ./short_urls:/app/short_urls
+    command: python -m uvicorn api.main:app --host 0.0.0.0 --port 8004
+    networks:
+      - buzz-crew-network
+    restart: unless-stopped
+    deploy:
+      resources:
+        reservations:
+          memory: 128m
+
+  buzz-crew-main:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      network: host
+    container_name: buzz-crew-main
+    env_file: .env
+    environment:
+      - POSTGRES_URL=postgresql://buzz:buzz@buzz-crew-postgres:5432/buzzjobs
+      - CONFIG_PATH_FILE=/app/src/buzz_weekly_crew/config/config.json
+      - CONFIG_FILTER_OUT_PATH_FILE=/app/src/buzz_weekly_crew/config/config_filterout.json
+      - LOCAL_API_BASE=http://buzz-crew-ollama:11435 
+      - SCRAPERS_DB_LOG_ENABLED=${SCRAPERS_DB_LOG_ENABLED:-true}
+      - HF_HOME=/app/.cache/huggingface
+    ports:
+      - "8006:8006"
+    volumes:
+      - ./cache:/app/cache
+      - ./generated:/app/generated
+      - buzz-crew-hf-cache:/app/.cache/huggingface
+      - ./token.json:/app/token.json
+      - ./credentials-application.json:/app/credentials-application.json:ro
+      - ./logs:/app/logs
+    command: python -m uvicorn crew.api:app --host 0.0.0.0 --port 8006
+    networks:
+      - buzz-crew-network
+    depends_on:
+      buzz-crew-postgres:
+        condition: service_healthy
+      buzz-crew-ollama:
+        condition: service_started
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 6g
+          cpus: '4.0'
+        reservations:
+          memory: 1g
+
+  buzz-crew-airflow-init:
+    image: apache/airflow:2.9.3
+    container_name: buzz-crew-airflow-init
+    env_file: .env
+    environment:
+      - AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=postgresql+psycopg2://buzz:buzz@buzz-crew-postgres:5432/airflow
+      - AIRFLOW__CORE__EXECUTOR=LocalExecutor
+      - AIRFLOW__CORE__LOAD_EXAMPLES=False
+      - AIRFLOW__WEBSERVER__SECRET_KEY=${AIRFLOW_SECRET_KEY}
+      - AIRFLOW__CORE__FERNET_KEY=${AIRFLOW_FERNET_KEY}
+    command: bash -c "airflow db migrate && (airflow users create --username $${AIRFLOW_ADMIN_USER} --password $${AIRFLOW_ADMIN_PASSWORD} --firstname Admin --lastname Buzz --role Admin --email admin@buzz.local || true)"
+    networks:
+      - buzz-crew-network
+    depends_on:
+      buzz-crew-postgres:
+        condition: service_healthy
+
+  buzz-crew-airflow-webserver:
+    image: apache/airflow:2.9.3
+    container_name: buzz-crew-airflow-webserver
+    environment:
+      - AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=postgresql+psycopg2://buzz:buzz@buzz-crew-postgres:5432/airflow
+      - AIRFLOW__CORE__EXECUTOR=LocalExecutor
+      - AIRFLOW__CORE__LOAD_EXAMPLES=False
+      - AIRFLOW__WEBSERVER__SECRET_KEY=${AIRFLOW_SECRET_KEY}
+      - AIRFLOW__CORE__FERNET_KEY=${AIRFLOW_FERNET_KEY}
+      - SCRAPERS_API_URL=http://buzz-crew-scrapers-api:8005
+      - CREW_API_URL=http://buzz-crew-main:8006
+      - CONFIG_PATH_FILE=/opt/airflow/config/config.json
+    ports:
+      - "8280:8080"
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - ./src/buzz_weekly_crew/config:/opt/airflow/config:ro
+      - buzz-crew-airflow-logs:/opt/airflow/logs
+    command: airflow webserver
+    networks:
+      - buzz-crew-network
+    depends_on:
+      buzz-crew-postgres:
+        condition: service_healthy
+      buzz-crew-airflow-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    deploy:
+      resources:
+        reservations:
+          memory: 512m
+
+  buzz-crew-airflow-scheduler:
+    image: apache/airflow:2.9.3
+    container_name: buzz-crew-airflow-scheduler
+    environment:
+      - AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=postgresql+psycopg2://buzz:buzz@buzz-crew-postgres:5432/airflow
+      - AIRFLOW__CORE__EXECUTOR=LocalExecutor
+      - AIRFLOW__CORE__LOAD_EXAMPLES=False
+      - AIRFLOW__WEBSERVER__SECRET_KEY=${AIRFLOW_SECRET_KEY}
+      - AIRFLOW__CORE__FERNET_KEY=${AIRFLOW_FERNET_KEY}
+      - SCRAPERS_API_URL=http://buzz-crew-scrapers-api:8005
+      - CREW_API_URL=http://buzz-crew-main:8006
+      - CONFIG_PATH_FILE=/opt/airflow/config/config.json
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - ./src/buzz_weekly_crew/config:/opt/airflow/config:ro
+      - buzz-crew-airflow-logs:/opt/airflow/logs
+    command: airflow scheduler
+    networks:
+      - buzz-crew-network
+    depends_on:
+      buzz-crew-postgres:
+        condition: service_healthy
+      buzz-crew-airflow-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    deploy:
+      resources:
+        reservations:
+          memory: 512m

@@ -1,0 +1,4 @@
+{
+    "python.defaultInterpreterPath": "${workspaceFolder}/env_crewai/Scripts/python.exe",
+    "python.terminal.activateEnvironment": true
+}

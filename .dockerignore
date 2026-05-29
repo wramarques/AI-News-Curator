@@ -1,0 +1,28 @@
+# Secrets — injectés via env_file dans docker-compose
+.env
+token.json
+credentials.json
+
+# Cache et outputs — montés via volumes
+cache/
+generated/
+
+# Git
+.git
+.gitignore
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+.venv/
+
+# Dev / IDE
+.vscode/
+.idea/
+*.log

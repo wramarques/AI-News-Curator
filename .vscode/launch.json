@@ -1,0 +1,125 @@
+{
+    // Use IntelliSense to learn about possible attributes.
+    // Hover to view descriptions of existing attributes.
+    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+    "version": "0.2.0",
+    "configurations": [
+                {
+            "name": "Mastodon",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/src/mastodon_extractor.py",
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Main",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/src/main.py",
+            "console": "integratedTerminal"
+        },
+         {
+            "name": "Bing old",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/src/bing_extractor.py",
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Bing New Functions (Thread-Safe)",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/src/bing_extractor_new_functions.py",
+            "console": "integratedTerminal",
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}/src",
+                "ENABLE_SCHEDULER": "false"
+            }
+        },
+        {
+            "name": "Bing New Functions (Scheduler Mode)",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/src/bing_extractor_new_functions.py",
+            "console": "integratedTerminal",
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}/src",
+                "ENABLE_SCHEDULER": "true",
+                "SCHEDULER_MINUTES": "30"
+            }
+        },
+         {
+            "name": "Classifier generate model",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/src/1.classifier_Generate_Model.py",
+            "console": "integratedTerminal"
+        },
+         {
+            "name": "Feed",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/src/feed_extractor.py",
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Serp_api",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/src/serp_api_extractor.py",
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Serper_dev_api",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/src/serper_dev_api_extractor.py",
+            "console": "integratedTerminal"
+        },
+        {
+        "name": "API (FastAPI/Uvicorn)",
+        "type": "debugpy",
+        "request": "launch",
+        "module": "uvicorn",
+        "args": [
+            "api.main:app",
+            "--app-dir", "${workspaceFolder}/src",
+            "--host", "localhost",
+            "--port", "8004",
+            "--reload"
+        ],
+        "env": {
+            "PYTHONPATH": "${workspaceFolder}/src"
+        },
+        "console": "integratedTerminal",
+        "justMyCode": true
+        },
+        {
+        "name": "Scrapers API (FastAPI/Uvicorn)",
+        "type": "debugpy",
+        "request": "launch",
+        "module": "uvicorn",
+        "args": [
+            "scrapers.api:app",
+            "--app-dir", "${workspaceFolder}/src",
+            "--host", "localhost",
+            "--port", "8005",
+            "--reload"
+        ],
+        "env": {
+            "PYTHONPATH": "${workspaceFolder}/src"
+        },
+        "console": "integratedTerminal",
+        "justMyCode": true
+        },
+        {
+            "name": "Run Log Server",
+            "type": "python",
+            "request": "launch",
+            "program": "${workspaceFolder}/src/log_server.py",
+            "envFile": "${workspaceFolder}/.env",
+            "args": [],
+            "console": "integratedTerminal"
+        }
+    ]
+}

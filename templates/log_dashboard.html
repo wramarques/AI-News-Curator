@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🚀 Ultra Realistic Multithread - Logs Dashboard</title>
+    <script src="https://cdn.socket.io/4.7.4/socket.io.min.js"></script>    
+    <style>
+                .site-query-block {
+                    background: #232b3a;
+                    border: 2px solid #4a90e2;
+                    border-radius: 8px;
+                    margin-bottom: 18px;
+                    padding: 12px 18px;
+                    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+                }
+                .site-query-block-title {
+                    font-size: 18px;
+                    font-weight: bold;
+                    color: #4a90e2;
+                    margin-bottom: 10px;
+                }
+        .sites-grid {
+            display: flex;
+            gap: 32px;
+            flex-wrap: wrap;
+            margin-top: 24px;
+        }
+        .global-logs-block {
+            background: #232b3a;
+            border: 3px solid #4a90e2;
+            border-radius: 12px;
+            padding: 18px 24px;
+            width: 100%;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.12);
+            min-height: 150px;
+            max-height: 400px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            word-wrap: break-word;
+        }
+        .global-logs-title {
+            font-size: 2em;
+            font-weight: bold;
+            color: #4a90e2;
+            margin-bottom: 18px;
+            text-shadow: 2px 2px 0 #fff, 0 0 6px #4a90e2;
+        }
+        .site-block {
+            background: #232b3a;
+            border: 3px solid #ff2d7a;
+            border-radius: 12px;
+            padding: 18px 24px;
+            min-width: 350px;
+            flex: 1 1 400px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.12);
+            min-height: 250px;
+        }
+        .site-block-title {
+            font-size: 2em;
+            font-weight: bold;
+            color: #ff2d7a;
+            margin-bottom: 18px;
+            text-shadow: 2px 2px 0 #fff, 0 0 6px #ff2d7a;
+        }
+        .queries-grid {
+            display: flex;
+            gap: 18px;
+            flex-wrap: wrap;
+            align-items: stretch;
+        }
+        .query-block {
+            background: #2d3748;
+            border: 2px solid #ff2d7a;
+            border-radius: 8px;
+            min-width: 180px;
+            max-width: 260px;
+            padding: 12px 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.10);
+            min-height: 200px;
+            max-height: 600px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            word-wrap: break-word;
+        }
+        .query-block-title {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #ff2d7a;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 0 #fff, 0 0 6px #ff2d7a;
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Consolas', 'Monaco', monospace;
+            background: #1a1a1a;
+            color: #e0e0e0;
+            height: 100vh;
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #2d3748, #4a5568);
+            padding: 15px 20px;
+            border-bottom: 2px solid #4a90e2;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+        
+        .title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #4a90e2;
+        }
+        
+        .stats {
+            display: flex;
+            gap: 20px;
+            font-size: 14px;
+        }
+        
+        .stat-item {
+            background: rgba(74, 144, 226, 0.1);
+            padding: 8px 12px;
+            border-radius: 5px;
+            border: 1px solid rgba(74, 144, 226, 0.3);
+        }
+        
+        .main-container {
+            height: calc(100vh - 80px);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 10px;
+        }
+        
+        /* Conteneur pour les deux sections supérieures en 2 colonnes */
+        .top-sections-container {
+            display: flex;
+            gap: 10px;
+            flex-shrink: 0;
+            height: 150px; /* Hauteur fixe conservée */
+        }
+        
+        .app-logs-section {
+            background: #2d3748;
+            border-radius: 8px;
+            border: 2px solid #4a90e2;
+            overflow-y: auto;
+            padding: 10px;
+            height: auto;
+            min-height: 150px;
+            max-height: 80vh;
+        }
+        
+        .app-logs-header {
+            color: #4a90e2;
+            font-weight: bold;
+            margin-bottom: 10px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid rgba(74, 144, 226, 0.3);
+        }
+        
+        .option-stats-section {
+            background: #2d3748;
+            border-radius: 8px;
+            border: 2px solid #f093fb;
+            padding: 15px;
+            flex: 1; /* Prendre la moitié de l'espace */
+            overflow-y: auto;
+        }
+        
+        .option-stats-header {
+            color: #f093fb;
+            font-weight: bold;
+            margin-bottom: 10px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid rgba(240, 147, 251, 0.3);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .option-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+        }
+        
+        .option-stat-item {
+            background: rgba(240, 147, 251, 0.1);
+            border: 1px solid rgba(240, 147, 251, 0.3);
+            border-radius: 6px;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            min-width: 0; /* Permet au contenu de se rétrécir */
+        }
+        
+        .option-name {
+            font-weight: bold;
+            color: #f093fb;
+            margin-bottom: 5px;
+            font-size: 0.8em;
+            word-wrap: break-word;
+            hyphens: auto;
+        }
+        
+        .option-count {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: white;
+        }
+        
+        .option-percentage {
+            font-size: 0.85em;
+            color: #a0aec0;
+            margin-top: 2px;
+        }
+        
+        .threads-grid {
+            flex: 1;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 8px;
+            overflow: auto;
+            padding: 10px;
+        }
+        
+        .thread-container {
+            background: #2d3748;
+            border-radius: 8px;
+            border: 2px solid #68d391;
+            display: flex;
+            flex-direction: column;
+            min-height: 300px;
+        }
+        
+        .thread-header {
+            background: linear-gradient(135deg, #38a169, #48bb78);
+            color: white;
+            padding: 12px;
+            font-weight: bold;
+            border-radius: 6px 6px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .thread-logs {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+            max-height: calc(100vh - 350px);
+        }
+        
+        .log-entry {
+            margin-bottom: 8px;
+            padding: 6px 10px;
+            border-radius: 4px;
+            border-left: 4px solid;
+            font-size: 13px;
+            animation: slideIn 0.3s ease-out;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            overflow: hidden;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .log-entry.INFO {
+            background: rgba(74, 144, 226, 0.1);
+            border-left-color: #4a90e2;
+        }
+        
+        .log-entry.SUCCESS {
+            background: rgba(104, 211, 145, 0.1);
+            border-left-color: #68d391;
+        }
+        
+        .log-entry.ERROR {
+            background: rgba(245, 101, 101, 0.1);
+            border-left-color: #f56565;
+        }
+        
+        .log-entry.WARNING {
+            background: rgba(237, 137, 54, 0.1);
+            border-left-color: #ed8936;
+        }
+        
+        .timestamp {
+            color: #a0aec0;
+            font-size: 11px;
+            margin-right: 8px;
+        }
+        
+        .log-message {
+            color: #e0e0e0;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+        }
+        
+        .thread-stats {
+            font-size: 11px;
+            background: rgba(0,0,0,0.2);
+            padding: 4px 8px;
+            border-radius: 12px;
+        }
+        
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        
+        .status-active {
+            background: #68d391;
+            animation: pulse 2s infinite;
+        }
+        
+        .status-completed {
+            background: #4a90e2;
+        }
+        
+        .status-error {
+            background: #f56565;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        
+        .empty-state {
+            text-align: center;
+            color: #a0aec0;
+            padding: 40px;
+            font-style: italic;
+        }
+        
+        /* Scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #1a1a1a;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #4a5568;
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #718096;
+        }
+        
+        @media (max-width: 768px) {
+            .threads-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats {
+                flex-direction: column;
+                gap: 5px;
+            }
+            
+            .option-stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .top-sections-container {
+                flex-direction: column;
+                height: auto;
+            }
+        }
+        
+        @media (max-width: 1024px) and (min-width: 769px) {
+            .option-stats-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="title">🚀 Ultra Realistic Multithread - Dashboard</div>
+        <div class="stats">
+            <div class="stat-item">
+                ⏱️ Durée: <span id="elapsed-time">00:00:00</span>
+            </div>
+            <div class="stat-item">
+                🧵 Threads: <span id="active-threads">0</span>/<span id="total-threads">0</span>
+            </div>
+            <div class="stat-item">
+                📊 Exécutions: <span id="total-executions">0</span>
+            </div>
+            <div class="stat-item">
+                ✅ Succès: <span id="success-rate">0.0</span>%
+            </div>
+            <div class="stat-item">
+                🎯 Posts OK: <span id="successful-posts">0</span>
+            </div>
+            <div class="stat-item">
+                🇫🇷 Posts FR: <span id="successful-fr-posts">0</span>
+            </div>
+        </div>
+    </div>
+    
+    <div class="main-container">
+        <!-- Section des logs d'application -->
+        <div class="app-logs-section" style="margin-bottom: 10px;">
+            <div class="app-logs-header">📱 Logs Application</div>
+            <div id="app-logs">
+                <div class="empty-state">En attente des logs d'application...</div>
+            </div>
+        </div>
+        
+        <!-- Grille des threads -->
+        <div class="threads-grid" id="threads-grid">
+            <div class="empty-state">En attente du démarrage des threads...</div>
+        </div>
+    </div>
+    
+    <script>
+        class LogDashboard {
+                        updateAppLogs(logs, siteId, query) {
+                            // Crée un conteneur unique par site et query
+                            const mainContainer = document.getElementById('app-logs');
+                            let blockId = `site-${siteId}-query-${query}`;
+                            let block = document.getElementById(blockId);
+                            if (!block) {
+                                block = document.createElement('div');
+                                block.id = blockId;
+                                block.className = 'site-query-block';
+                                mainContainer.appendChild(block);
+                            }
+                            // Affiche le titre
+                            block.innerHTML = `<div class="site-query-block-title">Site: ${siteId} | Query: ${query}</div>`;
+                            // Affiche les logs
+                            if (!logs || logs.length === 0) {
+                                block.innerHTML += '<div class="empty-state">Aucun log pour ce bloc...</div>';
+                            } else {
+                                block.innerHTML += logs.slice(-10).map(log => this.createLogElement(log).outerHTML).join('');
+                            }
+                            block.scrollTop = block.scrollHeight;
+                        }
+            constructor() {
+                this.socket = io();
+                this.threadContainers = new Map();
+                this.setupSocketListeners();
+            }
+            
+            setupSocketListeners() {
+                console.log("setupSocketListeners appelée");
+                this.socket.on('connect', () => {
+                    console.log('Connecté au serveur de logs');
+                });
+                this.socket.on('logs_update', (data) => {
+                    console.log('Réception logs_update', data);
+                    this.updateAllLogs(data);
+                });
+                this.socket.on('thread_log_update', (data) => {
+                    console.log('Réception thread_log_update', data);
+                    this.addThreadLog(data.thread_id, data.log);
+                    this.updateStats(data.stats);
+                });
+                    this.socket.on('app_log_update', (data) => {
+                        console.log("Réception app_log_update :", data);
+                        // Ajouter le log incrémentalement dans le bon bloc
+                        this.addLogToBlock(data.site_id, data.query, data.log);
+                    });
+                this.socket.on('stats_update', (stats) => {
+                    console.log('Réception stats_update', stats);
+                    this.updateStats(stats);
+                });
+            }
+            
+            updateAllLogs(data) {
+                // Nouvelle structure : logs par site et par query
+                const container = document.getElementById('app-logs');
+                container.innerHTML = '';
+                if (data.site_blocks) {
+                    // Séparer les logs "global" des logs par site
+                    let globalBlock = null;
+                    const siteBlocks = [];
+                    
+                    Object.entries(data.site_blocks).forEach(([siteId, block]) => {
+                        if (siteId === 'global' || siteId === 'default') {
+                            globalBlock = { siteId, block };
+                        } else {
+                            siteBlocks.push({ siteId, block });
+                        }
+                    });
+                    
+                    // Afficher le bloc global en premier (pleine largeur)
+                    if (globalBlock) {
+                        const globalDiv = document.createElement('div');
+                        globalDiv.className = 'global-logs-block';
+                        globalDiv.innerHTML = `<div class="global-logs-title">Logs Globaux</div>`;
+                        
+                        Object.entries(globalBlock.block.queries).forEach(([query, logs]) => {
+                            if (logs && logs.length > 0) {
+                                logs.slice(-20).forEach(log => {
+                                    globalDiv.innerHTML += this.createLogElement(log).outerHTML;
+                                });
+                            }
+                        });
+                        container.appendChild(globalDiv);
+                    }
+                    
+                    // Afficher les sites en grille
+                    if (siteBlocks.length > 0) {
+                        const sitesGrid = document.createElement('div');
+                        sitesGrid.className = 'sites-grid';
+                        siteBlocks.forEach(({ siteId, block }) => {
+                            const siteBlock = document.createElement('div');
+                            siteBlock.className = 'site-block';
+                            siteBlock.innerHTML = `<div class="site-block-title">Site ${siteId}</div>`;
+                            
+                            // Logs du site (sans query spécifique)
+                            const siteLogsDefault = block.queries['default'];
+                            if (siteLogsDefault && siteLogsDefault.length > 0) {
+                                const siteLogsDiv = document.createElement('div');
+                                siteLogsDiv.className = 'site-logs-info';
+                                siteLogsDiv.style.cssText = 'background:#2d3748;border:1px solid #4a90e2;border-radius:6px;padding:10px;margin-bottom:15px;max-height:300px;overflow-y:auto;';
+                                siteLogsDiv.innerHTML += siteLogsDefault.slice(-15).map(log => this.createLogElement(log).outerHTML).join('');
+                                siteBlock.appendChild(siteLogsDiv);
+                            }
+                            
+                            const queriesGrid = document.createElement('div');
+                            queriesGrid.className = 'queries-grid';
+                            Object.entries(block.queries).forEach(([query, logs]) => {
+                                // Ignorer la query 'default' car elle est affichée ci-dessus
+                                if (query === 'default') return;
+                                const queryBlock = document.createElement('div');
+                                queryBlock.className = 'query-block';
+                                queryBlock.innerHTML = `<div class="query-block-title">Query ${query}</div>`;
+                                if (!logs || logs.length === 0) {
+                                    queryBlock.innerHTML += '<div class="empty-state">Aucun log...</div>';
+                                } else {
+                                    queryBlock.innerHTML += logs.slice(-25).map(log => this.createLogElement(log).outerHTML).join('');
+                                }
+                                queriesGrid.appendChild(queryBlock);
+                            });
+                            siteBlock.appendChild(queriesGrid);
+                            sitesGrid.appendChild(siteBlock);
+                        });
+                        container.appendChild(sitesGrid);
+                    }
+                }
+            }
+            
+            addLogToBlock(siteId, query, log) {
+                // Ajoute incrémentalement un log dans le bloc correspondant
+                const container = document.getElementById('app-logs');
+                
+                // Si c'est un site global
+                if (siteId === 'global' || siteId === 'default') {
+                    let globalBlock = container.querySelector('.global-logs-block');
+                    if (!globalBlock) {
+                        globalBlock = document.createElement('div');
+                        globalBlock.className = 'global-logs-block';
+                        globalBlock.innerHTML = `<div class="global-logs-title">Logs Globaux</div>`;
+                        container.insertBefore(globalBlock, container.firstChild);
+                    }
+                    globalBlock.insertAdjacentHTML('beforeend', this.createLogElement(log).outerHTML);
+                    // Limiter à 20 logs affichés
+                    while (globalBlock.children.length > 21) {
+                        globalBlock.removeChild(globalBlock.children[1]);
+                    }
+                    globalBlock.scrollTop = globalBlock.scrollHeight;
+                    return;
+                }
+                
+                // Sinon, trouver le bloc site correspondant
+                let sitesGrid = container.querySelector('.sites-grid');
+                if (!sitesGrid) {
+                    sitesGrid = document.createElement('div');
+                    sitesGrid.className = 'sites-grid';
+                    container.appendChild(sitesGrid);
+                }
+                
+                let siteBlock = sitesGrid.querySelector(`[data-site-id="${siteId}"]`);
+                if (!siteBlock) {
+                    siteBlock = document.createElement('div');
+                    siteBlock.className = 'site-block';
+                    siteBlock.setAttribute('data-site-id', siteId);
+                    siteBlock.innerHTML = `<div class="site-block-title">Site ${siteId}</div>`;
+                    sitesGrid.appendChild(siteBlock);
+                }
+                
+                // Si pas de query spécifique, ajouter dans le bloc site
+                if (query === 'default' || !query) {
+                    let siteLogsDiv = siteBlock.querySelector('.site-logs-info');
+                    if (!siteLogsDiv) {
+                        siteLogsDiv = document.createElement('div');
+                        siteLogsDiv.className = 'site-logs-info';
+                        siteLogsDiv.style.cssText = 'background:#2d3748;border:1px solid #4a90e2;border-radius:6px;padding:10px;margin-bottom:15px;max-height:300px;overflow-y:auto;';
+                        siteBlock.insertBefore(siteLogsDiv, siteBlock.querySelector('.queries-grid'));
+                    }
+                    siteLogsDiv.insertAdjacentHTML('beforeend', this.createLogElement(log).outerHTML);
+                    while (siteLogsDiv.children.length > 15) {
+                        siteLogsDiv.removeChild(siteLogsDiv.firstChild);
+                    }
+                    siteLogsDiv.scrollTop = siteLogsDiv.scrollHeight;
+                    return;
+                }
+                
+                // Sinon, ajouter dans le bloc query
+                let queriesGrid = siteBlock.querySelector('.queries-grid');
+                if (!queriesGrid) {
+                    queriesGrid = document.createElement('div');
+                    queriesGrid.className = 'queries-grid';
+                    siteBlock.appendChild(queriesGrid);
+                }
+                
+                let queryBlock = queriesGrid.querySelector(`[data-query="${query}"]`);
+                if (!queryBlock) {
+                    queryBlock = document.createElement('div');
+                    queryBlock.className = 'query-block';
+                    queryBlock.setAttribute('data-query', query);
+                    queryBlock.innerHTML = `<div class="query-block-title">Query ${query}</div>`;
+                    queriesGrid.appendChild(queryBlock);
+                }
+                
+                // Supprimer le message vide si présent
+                const emptyState = queryBlock.querySelector('.empty-state');
+                if (emptyState) {
+                    emptyState.remove();
+                }
+                
+                queryBlock.insertAdjacentHTML('beforeend', this.createLogElement(log).outerHTML);
+                while (queryBlock.children.length > 26) {
+                    queryBlock.removeChild(queryBlock.children[1]);
+                }
+                queryBlock.scrollTop = queryBlock.scrollHeight;
+            }
+            
+            addAppLog(log) {
+                console.log("addAppLog appelé avec :", log);
+                const container = document.getElementById('app-logs');
+                if (container.querySelector('.empty-state')) {
+                    container.innerHTML = '';
+                }
+                
+                container.appendChild(this.createLogElement(log));
+                container.scrollTop = container.scrollHeight;
+                
+                // Limiter le nombre d'éléments affichés
+                while (container.children.length > 10) {
+                    container.removeChild(container.firstChild);
+                }
+            }
+            
+            createThreadContainer(threadId) {
+                // Normaliser thread_id en chaîne pour cohérence
+                threadId = String(threadId);
+                
+                if (this.threadContainers.has(threadId)) {
+                    return;
+                }
+                
+                console.log(`Création container pour thread: ${threadId} (type: ${typeof threadId})`);
+                
+                const grid = document.getElementById('threads-grid');
+                if (grid.querySelector('.empty-state')) {
+                    grid.innerHTML = '';
+                }
+                
+                const container = document.createElement('div');
+                container.className = 'thread-container';
+                container.innerHTML = `
+                    <div class="thread-header">
+                        <div style="display: flex; align-items: center;">
+                            <div class="status-indicator status-active"></div>
+                            🧵 Thread ${threadId}
+                        </div>
+                        <div class="thread-stats" id="thread-stats-${threadId}">
+                            Logs: 0
+                        </div>
+                    </div>
+                    <div class="thread-logs" id="thread-logs-${threadId}">
+                        <div class="empty-state">En attente des logs du thread ${threadId}...</div>
+                    </div>
+                `;
+                
+                grid.appendChild(container);
+                this.threadContainers.set(threadId, container);
+            }
+            
+            updateThreadLogs(threadId, logs) {
+                const container = document.getElementById(`thread-logs-${threadId}`);
+                if (!container) return;
+                
+                container.innerHTML = '';
+                
+                if (logs.length === 0) {
+                    container.innerHTML = `<div class="empty-state">En attente des logs du thread ${threadId}...</div>`;
+                    return;
+                }
+                
+                logs.slice(-20).forEach(log => {
+                    container.appendChild(this.createLogElement(log));
+                });
+                
+                container.scrollTop = container.scrollHeight;
+                
+                // Mettre à jour les stats du thread
+                const statsElement = document.getElementById(`thread-stats-${threadId}`);
+                if (statsElement) {
+                    statsElement.textContent = `Logs: ${logs.length}`;
+                }
+            }
+            
+            addThreadLog(threadId, log) {
+                this.createThreadContainer(threadId);
+                
+                const container = document.getElementById(`thread-logs-${threadId}`);
+                if (container.querySelector('.empty-state')) {
+                    container.innerHTML = '';
+                }
+                
+                container.appendChild(this.createLogElement(log));
+                container.scrollTop = container.scrollHeight;
+                
+                // Limiter le nombre d'éléments affichés
+                while (container.children.length > 20) {
+                    container.removeChild(container.firstChild);
+                }
+                
+                // Mettre à jour les stats du thread
+                const statsElement = document.getElementById(`thread-stats-${threadId}`);
+                if (statsElement) {
+                    const currentCount = parseInt(statsElement.textContent.split(': ')[1]) || 0;
+                    statsElement.textContent = `Logs: ${currentCount + 1}`;
+                }
+            }
+            
+            createLogElement(log) {
+                const element = document.createElement('div');
+                // Gérer les différents formats possibles
+                let timestamp, message, level;
+                
+                // Si log a une propriété 'log' (format backend: {log: {...}, url: ..., site_id: ...})
+                if (log && typeof log === 'object' && log.log) {
+                    const innerLog = log.log;
+                    if (typeof innerLog === 'string') {
+                        message = innerLog;
+                    } else {
+                        message = innerLog.message || JSON.stringify(innerLog);
+                    }
+                    timestamp = innerLog.timestamp || log.timestamp || new Date().toLocaleTimeString();
+                    level = innerLog.level || log.level || 'info';
+                }
+                // Si log est un objet simple avec message/timestamp
+                else if (typeof log === 'object' && log !== null) {
+                    timestamp = log.timestamp || new Date().toLocaleTimeString();
+                    message = log.message || log.log || JSON.stringify(log);
+                    level = log.level || 'info';
+                }
+                // Si log est une string
+                else if (typeof log === 'string') {
+                    timestamp = new Date().toLocaleTimeString();
+                    message = log;
+                    level = 'info';
+                }
+                else {
+                    timestamp = new Date().toLocaleTimeString();
+                    message = String(log);
+                    level = 'info';
+                }
+                
+                element.className = `log-entry ${level}`;
+                element.innerHTML = `
+                    <span class="timestamp">[${timestamp}]</span>
+                    <span class="log-message">${this.escapeHtml(message)}</span>
+                `;
+                return element;
+            }
+            
+            updateStats(stats) {
+                document.getElementById('elapsed-time').textContent = stats.elapsed_time || '00:00:00';
+                document.getElementById('active-threads').textContent = stats.active_threads || 0;
+                document.getElementById('total-threads').textContent = stats.total_threads || 0;
+                document.getElementById('total-executions').textContent = stats.total_executions || 0;
+                document.getElementById('success-rate').textContent = (stats.success_rate || 0).toFixed(1);
+                document.getElementById('successful-posts').textContent = stats.successful_posts || 0;
+                document.getElementById('successful-fr-posts').textContent = stats.successful_fr_posts || 0;
+            }
+            
+            escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+        }
+        
+        // Initialiser le dashboard
+        const dashboard = new LogDashboard();
+    </script>
+</body>
+</html>

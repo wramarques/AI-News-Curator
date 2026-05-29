@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ls -la logs/*.log*)",
+      "Bash(awk 'NR==20011' logs/crew_execution.log.txt)",
+      "Bash(python3 -c ':*)",
+      "Bash(curl -s http://localhost:8006/crew/run -X POST -H 'Content-Type: application/json' -d '{:*)",
+      "Bash(wc -l logs/*.log logs/*.txt)",
+      "Bash(curl -s http://localhost:8005/openapi.json)",
+      "Bash(curl -s \"http://localhost:8005/jobs/ce11ec28-2ef7-44b5-bae9-bf813dc97af6/logs?limit=3\")",
+      "Bash(curl -s http://localhost:11435 /api/show -d '{\"name\":\"gemma3:1b\"}')",
+      "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); info=d.get\\('model_info',{}\\); print\\({k:v for k,v in info.items\\(\\) if 'context' in k.lower\\(\\) or 'ctx' in k.lower\\(\\)}\\)\")",
+      "Bash(poetry run python -c ':*)",
+      "Bash(curl -s \"http://localhost:8005/jobs?scraper=mastodon&status=running\")",
+      "Bash(python3 -c \"import json,sys; jobs=json.load\\(sys.stdin\\); [print\\(f'job_id={j[\\\\\"job_id\\\\\"]} site={j[\\\\\"site_id\\\\\"]} status={j[\\\\\"status\\\\\"]}'\\) for j in jobs]\")",
+      "Bash(curl -s \"http://localhost:8005/jobs/f4ad5424-281a-46e0-9eae-0af12a58c0cd/logs?since_id=0&limit=50\")",
+      "Bash(python3 -c \" import json,sys logs=json.load\\(sys.stdin\\) for l in logs: print\\(f'{l[\\\\\"ts\\\\\"][11:19]} {l[\\\\\"level\\\\\"]:7} {l[\\\\\"message\\\\\"][:120]}'\\) \")"
+    ]
+  }
+}

@@ -1,0 +1,4 @@
+
+Je veux faire un résumé de ce qu'un lecteur de DAF-Mag attendrait d'une newsletter d'information qui serait composé avec à partir de la syndication de contenus d'autres sites. L'idée est de faire un texte qui permettrait de guider un LLM dans la sélection de contenus le plus en adéquation avec ses attentes.
+
+Faire une synthèse de cela en anglais sans mise en forme, un chaine de texte qui peut être utilisé dans un fichier .env

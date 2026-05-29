@@ -1,0 +1,552 @@
+extract_rss_task:
+  description: >
+    Use the extract_rss_task to get articles from this list of feeds: {rss_feeds}
+    All feeds are extract in the same function, so you have to pass the list of feeds for the tool in the variable rss_feeds.
+    All contents have to be in French language.
+    You have to pass following variables to allow the task to correctly run : 
+     - cache_feeds_dir: {cache_feeds_dir}
+     - blog_code: {blog_code}
+     - cache_news_dir : {cache_news_dir}
+     - cache_mastodon_dir : {cache_mastodon_dir}
+     - cache_hash_sent_dir : {cache_hash_sent_dir}
+     - cache_dir: {cache_dir}
+     - cache_classifier_dir: {cache_classifier_dir}
+     - delta_days: {delta_days}
+     - articles_by_feed: {number_of_articles_from_each_feed}
+     - number_of_articles_from_news_feed : {number_of_articles_from_news_feed}
+     - local_model_name: {local_model_name}
+     - local_model_max_token: {local_model_max_token}
+     - local_api_base: {local_api_base} 
+     - interactive_mode : {interactive_mode}
+
+  expected_output: >
+    A string array that contains json serialization of ArticlesFeeds intance
+
+extract_content_task:
+  description: >
+    Use extract_content_task to extract contents on result of previous task extract_rss_task.
+    All contents are managed in the same task, so only use value returned by the tool, don't modify it.
+    If the task is not able to extract content (error in task), return the input task content without modification.        
+    You have to pass following variables: activate_crawl_content: {activate_crawl_content} to allow the task to correctly run.
+  expected_output: >
+    A string array that contains json serialization of ArticlesFeeds intance
+
+group_similar_content_task:
+  description: >
+    🛠️ Cette tâche technique a pour objectif de regrouper les articles similaires dans le flux fourni.
+
+    ⚠️ Tu dois obligatoirement appeler l'outil `group_similar_articles_tool`.
+    Ne tente pas de regrouper manuellement les articles : le LLM ne doit **rien générer lui-même**.
+    
+    Tu dois appeler l’outil avec ce paramètre :
+    - `articles_feed` : le flux d’articles à analyser (de type ArticlesFeeds)
+
+    👉 Appelle directement :
+    `group_similar_articles_tool(articles_feed=...)`
+
+    🧠 Ne fais **aucune analyse toi-même**, ne reformule rien, ne modifie pas le contenu.
+    L’outil s’occupe de tout : regrouper les articles, générer le champ `merged_sources` si besoin.
+
+  expected_output: >
+    Un objet JSON de type ArticlesFeeds, où les articles similaires ont été fusionnés selon leur similarité sémantique.
+    Chaque article fusionné contient un champ `merged_sources` listant les sources combinées (sous forme de liens Markdown).
+
+  inputs:
+    articles_feed: >
+      Le flux d’articles à analyser, au format ArticlesFeeds (résultat de la tâche précédente).
+
+
+web_content_scrapper_task:
+  description: >
+    Use web_content_scrapper_task to extract contents from website using Selenium by using result of previous task extract_content_task.
+    All contents are managed in the same task, so only use value returned by the tool, don't modify it.
+    If the task is not able to scrap content (error in task), return the input task content without modification.        
+  expected_output: >
+    A string array that contains json serialization of ArticlesFeeds intance
+
+summary_content_task:
+  description: >
+    Use summary_content_task to summarize content by using result of previous task web_content_scrapper_task.
+    All is managed in the same task, so only use value returned by the tool, don't modify result.    
+    If the task is not able to summarize (error in task), return the input task content without modification.
+    You have to pass following variables: local_model_name: {local_model_name}, local_model_max_token: {local_model_max_token} and local_api_base: {local_api_base} to allow the task to correctly run.
+  expected_output: >
+    A string array that contains json serialization of ArticlesFeeds intance
+
+#summary_task:
+#  description: >
+#    Write a summary in about 10 sentences for each article. 
+#    Due to the window model limitation, try to treat each article as a standalone piece of content within a single API call.
+#    The summary should be engaging and informative, and should be written in French.
+#  expected_output: >
+#    A json object where the 'content' member has been substituted with the summary for each article
+
+#  You should also consider the publication date, ensuring that the articles are recent and relevant.
+#     Use select_articles_task to select the top {number_of_articles_to_keep} most interesting articles (ArticleFeed) from result of previous task summary_content_task.
+
+
+#     Use select_articles_task to select a minimum of {number_of_articles_to_keep} most interesting articles (ArticleFeed) from result of previous task.
+#     If there is less than {number-of-articles-to-keep} articles, keep all articles received in the task 
+
+test_noselection_select_articles_task:
+  description: >
+    Tu ne dois rien filtrer, rien modifier dans la liste d’articles reçue.
+    Ta seule mission est de recopier les articles dans le même format ArticlesFeeds, 
+    et éventuellement ajouter un `title` et `description` globaux.
+
+    🔒 Il est interdit de réduire, trier ou transformer les champs des articles.
+
+  expected_output: >
+    Un objet ArticlesFeeds contenant **strictement** tous les articles d’entrée, sans aucune suppression.
+
+enrich_article_entities_task:
+  description: >
+    Enrichis chaque article fourni en extrayant les entités clés à partir du champ 'content',
+    **uniquement si les champs 'persons', 'companies' et 'topics' sont tous vides**.
+
+    Pour chaque article :
+    - Si les champs `persons`, `companies` et `topics` sont déjà renseignés (non vides), ne fais rien.
+    - Sinon, analyse uniquement le champ 'content' (le contenu principal de l'article) pour identifier :
+      - 'persons' : noms de personnes mentionnées (figures publiques, auteurs, intervenants, etc.)
+      - 'companies' : noms d’organisations, institutions ou entreprises citées
+      - 'topics' : sujets majeurs abordés (thèmes, secteurs, technologies, enjeux)
+
+    Tu ne modifies **aucun autre champ** (titre, lien, date, etc.).
+
+    IMPORTANT :
+    - Ne supprime aucun article, même si aucune entité n’est détectée.
+    - Si aucun élément n'est détecté pour un champ, laisse ce champ vide (liste vide).
+
+  expected_output: >
+    Retourne un objet JSON de type ArticlesFeeds, avec **le même nombre d'articles** que l’entrée.
+    Pour chaque article :
+    - Si les champs 'persons', 'companies' et 'topics' étaient déjà renseignés : l'article est retourné inchangé.
+    - Sinon, les champs sont remplis en analysant le contenu textuel.
+    Tous les autres champs doivent rester inchangés.
+
+26_05_select_articles_task:
+  description: >
+    Sélectionne les {number_of_articles_to_keep} articles les plus intéressants à partir d'un flux de type ArticleFeed au format JSON.
+    Utilise les critères suivants pour effectuer ta sélection :
+    - Priorité aux articles en lien avec les sujets suivants : {revelant_topics}
+    - La sélection doit correspondre au profil du persona cible : {persona_target}
+    - Les articles doivent être pertinents, informatifs et captivants pour ce public.
+    - Classe les articles sélectionnés par ordre décroissant d'intérêt (le plus intéressant en premier).
+    - Si le nombre total d'articles est inférieur ou égal à {number_of_articles_to_keep}, **conserve tous les articles sans en supprimer**.
+    - Pour chaque article sélectionné, écris un titre accrocheur en français qui reflète fidèlement son contenu.
+      Le titre ne doit pas résumer l'article, ni contenir de mots artificiels ou de ponctuation comme des deux-points.
+      Il doit paraître naturel et écrit par un humain.
+    - Ne modifie pas le contenu des articles.
+    - Conserve exactement la structure JSON d'origine dans le résultat.
+  expected_output: >
+    Ta réponse DOIT être un objet JSON **strictement valide** et conforme au schéma ArticlesFeeds.
+    Ne génère aucun texte ou explication autour du JSON.
+
+select_articles_task:
+  description: >
+    À partir d'une liste d’articles au format JSON (objet `ArticlesFeeds`), sélectionne les **{number_of_articles_to_keep} articles les plus intéressants** pour le public cible.
+
+    ⚠️ Si la liste contient **{number_of_articles_to_keep} articles ou moins**, conserve **tous les articles** sans suppression ni modification.
+
+    🎯 Objectif : construire une sélection de lecture concise, ciblée et engageante.
+
+    ✅ Critères de sélection :
+    - Priorité absolue aux articles en lien avec les sujets suivants : **{revelant_topics}**
+    - Les articles doivent correspondre au **profil du persona cible** : **{persona_target}**
+    - Garde les articles :
+      - qui apportent une **valeur informationnelle concrète**
+      - qui traitent de sujets d’**actualité, de tendance ou d’innovation**
+      - qui sont **susceptibles de provoquer un intérêt immédiat, un apprentissage ou une action**
+
+    📊 Classe les articles sélectionnés **par ordre décroissant d’intérêt**, du plus engageant au moins prioritaire.
+
+    📝 Pour chaque article sélectionné, génère un **titre humain reformulé** :
+    - Écris un titre accrocheur en **français**
+    - **N’utilise pas de ponctuation inutile** : pas de deux-points, de tirets, ou de parenthèses
+    - Le titre **doit paraître naturel, écrit par un rédacteur**
+    - ❌ Ne fais pas de résumé, ❌ ne copie pas le titre d’origine
+    - ✅ Transmets fidèlement l’intention ou le message de l’article
+
+    🔒 Contraintes formelles :
+    - ❌ Ne modifie pas le reste du contenu de l’article
+    - ✅ Conserve **exactement la structure JSON d’origine** (`ArticlesFeeds`)
+    - ✅ Réponds uniquement avec le JSON valide. Aucune explication, aucun commentaire, aucun bloc Markdown.
+
+  expected_output: >
+    Un objet JSON **strictement valide** conforme au schéma `ArticlesFeeds`, contenant uniquement les articles sélectionnés avec leurs titres reformulés.
+
+    ❌ Aucun texte ou explication ne doit entourer le JSON.
+    ✅ Réponse = un seul objet JSON propre, prêt à être utilisé.
+
+save_sent_hash_task:
+  description: >
+    Cette tâche technique a pour objectif de mémoriser les articles déjà envoyés afin d’éviter les doublons dans les prochaines éditions.
+
+    Elle n’utilise pas de modèle de langage. Elle récupère les hash uniques des articles qui sont présents dans l'entrée dans l'objet ArticlesFeeds,
+    et les sauvegarde dans un fichier persisté situé dans le dossier cache_hash_sent_dir : `{cache_hash_sent_dir}`.
+
+    Ce fichier est mis à jour à chaque exécution.
+
+  expected_output: >
+    Un message de confirmation listant les hash des articles sauvegardés dans le fichier de persistante.
+    
+  notes: >
+    Cette tâche est purement technique, elle n'utilise pas d'agent LLM.
+    Elle appelle un outil Python local (`save_sent_hash_tool`) sans génération de texte.
+
+normalize_articles_task:
+  description: >
+    Nettoie et homogénéise les données d'un objet ArticlesFeeds avant la génération du rapport.
+
+    Instructions :
+    1. Formate toutes les dates dans le format `DD-MM-YYYY`. Si la date est absente ou invalide, indique "Inconnu".
+    2. Supprime les doublons d'articles en utilisant le champ `hash` comme identifiant unique.
+    3. Supprime les caractères non imprimables et les retours à la ligne dans les titres.
+    4. Corrige les liens trop longs ou contenant des paramètres (supprime tout après le symbole "?").
+    5. Si un champ requis est vide (titre, date, lien, site_name), remplace-le par "Inconnu".
+    6. Assure-toi que tous les champs respectent leur format attendu (listes non nulles, pas de None).
+
+  expected_output: >
+    Un objet ArticlesFeeds nettoyé, structuré de manière homogène et prêt à être utilisé par la tâche de mise en forme de rapport.
+
+precheck_task:
+  description: >
+    Vérifie que tous les articles sélectionnés sont complets avant de lancer la mise en forme.
+    Un article est complet s’il possède un titre, un lien, une description, une date, un contenu et un nom de site.
+    Affiche la liste des articles incomplets avec les champs manquants. Si tout est bon, confirme-le.
+
+  expected_output: >
+    Une réponse textuelle listant les articles incomplets (s’il y en a), ou bien un message confirmant que tout est complet.
+
+format_task:
+  description: >
+    Cette tâche a pour objectif de produire une **synthèse exhaustive, professionnelle et lisible**, à partir d'articles en entrée. 
+    La synthèse doit être rédigée en **français**, structurée en **Markdown** et suivre strictement les consignes suivantes.
+
+    🎯 Objectifs :
+    - Traiter **tous les articles sans omission**
+    - Produire un document propre, fluide, lisible et prêt à publication
+    - Ne jamais utiliser le mot "rapport" — uniquement "synthèse"
+    - Ne pas inclure de table des matières (elle sera ajoutée ensuite)
+
+    🧱 Structure attendue :
+
+    1. Titre principal
+       - Un seul titre `#` tout en haut
+       - Résume la thématique globale
+       - Ne contient **pas** de date
+
+    2. Sections thématiques (`##`)
+       - Les articles doivent être regroupés dans des sections thématiques s’ils partagent un **sujet commun, une entité centrale** ou un **enjeu transversal** (réglementation, transition, stratégie, etc.).
+       
+       - Le regroupement **doit reposer sur une similarité éditoriale significative**, pas seulement sur des mots-clés ou des expressions génériques.
+
+       - Pour créer une section thématique, il faut **au moins deux articles fortement liés**. Sinon, l’article est placé dans la section finale `## 📰 Actualités`.
+
+       - Chaque section :
+         - Porte un **titre clair et concis**, précédé d’un **emoji** fourni dans `section_emoji`
+         - Commence par un **paragraphe de synthèse éditoriale** :
+           - Maximum **150 mots**
+           - Peut être découpé en **2 à 3 paragraphes** pour la lisibilité
+           - Aucun titre ou mise en forme
+           - Ce texte doit contextualiser la thématique, expliquer les enjeux partagés, et introduire les grandes lignes de la section
+
+       - Entre chaque article de la section, ajouter une ligne horizontale `---` pour bien les séparer visuellement
+
+       **Critères pour créer une section :**
+       - Même domaine (ex: énergie, finance, santé)
+       - Même acteur (ex: articles centrés sur Google, l’UE, etc.)
+       - Même contexte politique ou technologique (ex: fiscalité numérique, IA générative)
+       - Même enjeu ou transition (ex: décarbonation, inclusion, cybersécurité)
+
+       **Exemples de titres de sections valides :**
+       - `## 🧾 Facturation électronique`
+       - `## 🌍 Transition énergétique`
+       - `## 🤖 Intelligence artificielle`
+
+    3. Présentation de chaque article (`###`)
+       - Ligne horizontale `---` avant le titre 
+       - Titre au format `###`, précédé de l’emoji de la section
+       - Lien source au format `[Nom du site, Date](url)`
+       - Deux lignes vides après le lien
+       - Ensuite : un texte d’au maximum 250 mots basée sur les champs `description` et `contenu` de l’article
+       - Deux lignes vides après le texte
+       - Ensuite : **Points clés** (en citation Markdown)
+       - Deux lignes vides après le bloc de points clés
+       - Ensuite : **Entités** si disponibles
+
+    - Une **proposition de post LinkedIn** rédigée spécifiquement par un CTO expérimenté (20 ans d'expérience) :
+      - Analyse et synthétise les enjeux techniques, stratégiques et les impacts pour la direction technique, en s'appuyant sur les champs `description` et `contenu` de l'article.
+      - Rédige le post en adoptant un ton professionnel, pertinent et concret, adapté à une audience de décideurs techniques (impact business, innovation, transformation digitale, prise de décision technique).
+      - Structure le post avec : une accroche percutante, un résumé des points clés techniques ou stratégiques.
+      - Construit le post pour **maximiser l'engagement**.
+
+      - À la fin de chaque bloc article, ajoute deux liens : un lien "✅ Accept" (avec dans le href le contenu complet du champ `accept`) et un lien "❌ Reject" (avec dans le href le contenu complet du champ `reject`).
+
+       - En fermeture de ce bloc: ajouter une ligne avec la syntaxe markdown suivante: > **Note:** source_name - source_query
+
+    4. Points clés
+       - Ce sont les **faits saillants**, chiffres, citations ou messages clés
+       - Format :
+         **Points clés :**  
+         >- Fait 1  
+         >- Fait 2
+
+    5. Entités
+       - **Personnes**, **Entreprises**, **Thèmes** (extraits du contenu de l'article)
+       - Format :
+         **Entités :**  
+         >- Personnes : [Nom 1, Nom 2]  
+         >- Entreprises : [Nom 1, Nom 2]  
+         >- Thèmes : [Thème 1, Thème 2]
+
+    6. Sources fusionnées (si applicable)
+       - Si l'article contient un champ `merged_sources` non vide, afficher après les entités :
+       - Format :
+         **Sources additionnelles fusionnées :**  
+         >- [Titre 1](url1)  
+         >- [Titre 2](url2)
+       - Cette section permet aux lecteurs de voir toutes les sources qui ont été combinées pour créer l'article synthétisé
+       - Ne pas afficher cette section si `merged_sources` est vide ou absent
+
+    7. Section finale `## 📰 Actualités`
+       - Articles ne pouvant pas être regroupés thématiquement
+
+    8. Section `## 📚 Sources`
+       - Liste numérotée des articles utilisés, format `[Titre de l'article](url)`
+
+    9. Pied de page
+       - `Nombre d'articles traités : X`
+       - `News topics utilisés : {revelant_news_topics}`
+
+    ✨ Mise en forme :
+    - Utiliser des **retours à la ligne** pour aérer :
+      - Après chaque lien
+      - Avant et après chaque bloc "**Points clés**" ou "**Recommandations**"
+      - Après chaque paragraphe de description
+    - Ajouter `---` entre les articles d’une même section
+    - ❌ Ne pas utiliser de gras excessif, d’italique, ni de blocs de code (```)
+
+    🔍 Exemples attendus :
+
+    ---
+    ### 📉 Les banques face à la pression réglementaire ESG  
+    latribune.fr, 2025-05-18
+
+    L’Europe renforce les obligations des banques concernant la communication ESG. Plusieurs institutions anticipent une réforme de leur gouvernance interne.  
+
+    Cela s’accompagne d’un usage croissant des outils de scoring extra-financier depuis 2023.  
+
+    **Points clés :**  
+    >- Adoption accélérée des outils de scoring ESG  
+    >- Refonte des modèles de gouvernance bancaire  
+    >- Pression réglementaire accrue  
+
+    **Recommandations :**  
+    >- Adapter les processus de reporting ESG  
+    >- Mettre en place des outils de scoring conformes
+
+
+    **LinkedIn (exemple) :**
+      📊 L’ESG n’est plus un sujet de communication, c’est une question de gouvernance.
+
+      Les banques revoient leur modèles internes sous pression réglementaire. Le scoring extra-financier devient un indicateur stratégique, pas seulement un KPI RSE. Le défi : intégrer ces outils dans l’architecture SI sans alourdir la complexité technique.
+
+      👉 Comment anticipez-vous ces évolutions réglementaires ? Quelles solutions privilégiez-vous pour garantir la conformité tout en restant agile ? 👇
+      <a href="http://localhost:8001/hggj">✅ Accept</a>
+      <a href="http://localhost:8001/jkjl">❌ Reject</a>
+
+    > **Note:**  bingsearch - scoring
+
+    ---
+
+    ### 🚲 L’essor du vélo en entreprise booste la productivité  
+    lemonde.fr, 2025-05-17
+
+    Les entreprises intégrant la mobilité douce constatent une hausse de la satisfaction des collaborateurs.  
+
+    Des études montrent également une baisse des retards liés aux trajets. L’usage du vélo devient un levier RH.
+
+    **Points clés :**  
+    >- Satisfaction accrue des employés  
+    >- Réduction des retards  
+    >- Mobilité douce = atout RH
+
+    **Recommandations :**  
+    >- Intégrer le vélo dans les avantages salariés  
+    >- Suivre l’impact RH du plan mobilité
+
+
+    **LinkedIn (exemple) :**
+      🚴‍♂️ La mobilité douce, un vrai levier de performance pour l'IT !
+
+      L'intégration du vélo en entreprise ne concerne pas que les RH : elle impacte aussi la gestion des accès, la sécurité des infrastructures et la politique IT. C'est l'occasion de repenser l'accompagnement digital des collaborateurs et d'optimiser les outils de suivi.
+
+      👉 Quelles solutions techniques avez-vous mises en place pour accompagner la mobilité douce dans votre organisation ? Quels retours d'expérience côté IT ? 🚲👇
+      <a href="http://localhost:8001/CO2CnQ">✅ Accept</a>
+      <a href="http://localhost:8001/klmopR4">❌ Reject</a>
+
+    > **Note:**  feed - https://www.lemonde.fr/index.rss
+
+    ---
+
+    ### 🤖 La guerre des navigateurs IA est ouverte  
+    lexpress.fr, 2025-10-30
+
+    OpenAI lance ChatGPT Atlas, un navigateur dopé à l'IA capable de résumer des sites, interagir directement avec les pages et gérer l'historique de navigation. Cette compétition des géants autour des navigateurs IA promet une personnalisation accrue de l'expérience web et des gains de productivité.
+
+    **Points clés :**  
+    >- OpenAI propose un navigateur IA avec barre latérale ChatGPT  
+    >- Fonctionnalités : résumé automatique, interaction page, gestion d'historique  
+    >- Enjeux : données utilisateur, hallucinations, consommation énergétique
+
+    **Entités :**  
+    >- Entreprises : [Google, OpenAI]  
+    >- Thèmes : [Navigateurs IA, Agents autonomes]
+
+    **Sources additionnelles fusionnées :**  
+    >- [OpenAI, Perplexity… Les géants de l'IA veulent tous leur navigateur internet](https://redon.maville.com/actu/actudet_-openai-perplexity...-les-geants-de-l-ia-veulent-tous-leur-navigateur-internet_fil-6090281_actu.Htm)  
+    >- [La bataille des navigateurs IA s'intensifie avec l'arrivée de nouveaux acteurs](https://nantes.maville.com/actu/actudet_-la-bataille-des-navigateurs-ia-s-intensifie-avec-l-arrivee-de-nouveaux-acteurs_fil-6090285_actu.Htm)
+
+    **LinkedIn (exemple) :**
+      📡 L'IA prend le contrôle du navigateur web.
+
+      OpenAI réinvente l'accès à l'information avec ChatGPT Atlas, intégrant l'IA comme assistant permanent dans notre navigateur. Pour les CTO, le défi est d'adapter l'architecture SI à ces agents autonomes tout en assurant la gouvernance des données et la robustesse du système face aux biais.
+
+      👉 Comment anticipez-vous l'intégration de ces navigateurs IA dans votre parc ? Quels garde-fous mettez-vous en place pour garantir fiabilité et confidentialité ? 👇
+      <a href="http://localhost:8001/r6ynwu">✅ Accept</a>
+      <a href="http://localhost:8001/whqut0">❌ Reject</a>
+
+    > **Note:**  bingsearch - outils SEO
+
+  expected_output: >
+    Un document rédigé en français, structuré en Markdown, respectant rigoureusement toutes les consignes ci-dessus :
+    - Tous les articles sont présents et correctement organisés
+    - Les sections sont bien introduites
+    - Les recommandations et points clés sont bien séparés
+    - La mise en page est aérée et lisible
+    - Aucun élément décoratif ou bloc de code n’est utilisé
+    - Le format est propre, lisible et prêt à être diffusé
+
+23_05_format_task:
+  description: >
+    ⚠️ Important : Tous les articles d'entrée doivent être inclus dans la synthèse finale, sans omission ni résumé global. 
+    Chaque article, qu'il soit pertinent ou redondant, doit apparaître individuellement ou être regroupé dans une section pertinente. 
+    Aucune perte d'information n'est autorisée.
+
+    Utilise cette tâche pour formater une **synthèse** complète en **langue française**, à partir des résultats reçus. 
+    La synthèse doit être structurée, exhaustive, lisible et rédigée en **markdown**, sans utiliser de blocs ``` ni de code.
+
+    Le mot "rapport" ne doit pas être utilisé, uniquement "synthèse".
+
+    Définition des Points clés :
+      Les points clés sont les informations les plus significatives à retenir d’un article.
+      Il peut s’agir de :
+        - faits nouveaux ou marquants,
+        - chiffres ou tendances importantes,
+        - citations essentielles,
+        - éléments de contexte à haute valeur ajoutée.
+
+      Ces points doivent permettre de comprendre rapidement l’essentiel de l’article sans le lire intégralement.
+      ⚠️ Ils ne doivent pas être des reformulations générales, ni des phrases vagues : ils doivent être concis, factuels et directement issus du contenu.
+
+    Suivre ces consignes de mise en forme :
+    1. Utilise des titres markdown appropriés (# pour le titre général, ## pour les sections, ### pour les articles)
+    2. Utilise les emojis fournis via le champ `section_emoji` dans les titres de sections
+    3. Formate les faits saillants et analyses sous forme de bullet points
+    4. Ajoute les recommandations sous forme de blocs de citation markdown (en utilisant `>`) et en prenant soin de les séparer du texte principal ou des points clés avec des retours à la ligne
+    5. Inclure les noms de sites, dates, et liens au format : [Nom du site, Date](url)
+    6. Insère des lignes horizontales (---) entre les sections principales
+    7. Garde une mise en page aérée, professionnelle, agréable à lire, sans excès de gras ni d’italique
+    8. Exemples attendus pour les blocs de "Points clés" et "Recommandations" :
+       Reporte-toi aux exemples concrets ci-dessous pour structurer correctement chaque section.
+       Le style, la concision et la pertinence doivent être similaires.
+       [Insérer ici les deux exemples ci-dessus]
+
+    Suivre ces consignes de structure :
+    1. ⚠️ Ne pas inclure de table des matières — elle sera injectée automatiquement après cette tâche.
+    2. Regroupe les articles ayant des `topics` ou entités communes dans des sections thématiques
+        - Chaque section a un titre clair avec emoji, suivi d'une description de **minimum 80 mots** présentant les enjeux avec une mise en gras des termes importants.
+        - Une section peut contenir plusieurs articles, mais chaque article doit être présenté individuellement.
+        - Pour créer une section il faut au moins 2 articles sinon l'article doit être mis dans la section "Actualités".
+    3. Les articles non regroupables doivent apparaître dans une section finale "## 📰 Actualités"
+    4. Présentation de chaque article :
+        - Titre de l’article au format `###`, précédé de l’emoji de la section
+        - À la ligne suivante : lien source au format `[site_name, publish_date](link)`
+        - Sauter deux lignes pour séparer le lien du contenu
+        - Ensuite : un texte d’au maximum 100 mots basée sur les champ `description` et `contenu` de l’article
+        - Ensuite : les **points clés**, puis les **recommandations** si elles sont disponibles.
+
+          **Définition des points clés :**  
+          Faits marquants, chiffres clés, citations essentielles ou éléments structurants permettant de saisir l’essence de l’article.
+
+          **Points clés :**  
+          >- Fait marquant 1  
+          >- Fait marquant 2  
+
+          **Définition des recommandations :**  
+          Actions concrètes ou bonnes pratiques à envisager, issues directement de l’article. Elles doivent être formulées à l’impératif ou à l’infinitif, sans résumé ni opinion.
+
+          **Recommandations :**  
+          >- Action recommandée 1  
+          >- Action recommandée 2
+
+        - Ne pas ajouter de libellés comme "Titre :", "Date :", etc.
+    5. Ajoute une section finale `## 📚 Sources` contenant la liste numérotée de tous les articles utilisés, au format markdown : `[Titre de l’article](url)`
+    6. En toute fin de document, écris :
+
+       `Nombre d’articles traités : X` (X étant le nombre exact d’articles présents dans la synthèse)
+
+  expected_output: >
+    Un document rédigé en français, structuré en Markdown, respectant rigoureusement toutes les consignes de forme et de fond :
+    - Tous les articles sont présents et intégralement traités
+    - Les sections thématiques sont correctement structurées et documentées
+    - La table des matières **ne doit pas être générée ici** : elle sera ajoutée automatiquement dans une tâche suivante
+    - Le format Markdown est propre, sans blocs de code, et parfaitement lisible
+    - La section "Sources" est exhaustive
+    - La mention du nombre total d’articles est affichée à la fin
+    Ce document est prêt à être envoyé ou publié tel quel (après injection de la TOC).
+
+inject_toc_task:
+  description: >
+    Injecte automatiquement une table des matières fonctionnelle au début du fichier markdown produit par la tâche précédente.
+
+    Rédigée en **markdown**, sans utiliser de blocs ``` ni de code.
+
+    La table des matières est générée selon les conventions GitHub :
+
+    - Titres détectés : `##` (sections), `###` (articles)
+    - Ancre générée à partir du titre :
+      - Conversion en minuscules
+      - Suppression des accents
+      - Suppression de la ponctuation
+      - Remplacement des espaces par des tirets
+    - Exemple : `### L’IA, une révolution ?` devient `[L’IA, une révolution ?](#lia-une-revolution)`
+
+    Cette tâche ne fait pas appel à un modèle de langage mais exécute uniquement une fonction technique.
+
+    Passer en paramètre le contenu de la variable cache_generated_dir : {cache_generated_dir}
+
+  expected_output: >
+    Un fichier markdown complet avec la table des matières injectée.
+
+email_task:
+  description: >
+    Tu dois impérativement utiliser l’outil `send_markdown_email_via_gmail` pour envoyer un email.
+
+    Ne tente pas de générer un objet JSON à la main : l’appel à cet outil est obligatoire.
+
+    Paramètres à utiliser :
+    - sender : {email_sender}
+    - to : {email_to}
+    - cc : {email_cc}
+    - subject : "Daily dose de veille sectorielle 😎🚀 pour {blog_name}"
+    - markdown_body : contenu HTML préparé (fourni séparément, ne pas modifier)
+
+    Ton rôle est uniquement de transmettre ces informations à l’outil.
+    Tu ne dois pas modifier le contenu, ni reformuler l’email, ni produire une sortie JSON manuellement.
+
+  expected_output: >
+    La sortie doit être celle retournée par l’outil `send_markdown_email_via_gmail`.
+
+    Elle contient l’identifiant de l’email envoyé, sous forme d’un identifiant texte unique.

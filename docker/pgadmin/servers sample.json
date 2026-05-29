@@ -1,0 +1,15 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "Buzz Postgres",
+      "Group": "Buzz Weekly Crew",
+      "Host": "buzz-crew-postgres",
+      "Port": 55432,
+      "MaintenanceDB": "buzzjobs",
+      "Username": "buzz",
+      "Password": "xxx",
+      "SavePassword": true,
+      "SSLMode": "prefer"
+    }
+  }
+}

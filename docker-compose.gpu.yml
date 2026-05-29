@@ -1,0 +1,20 @@
+# Override GPU — local seulement (NVIDIA)
+# Usage : docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d
+#
+# Prérequis :
+#   - Driver NVIDIA installé sur l'hôte
+#   - nvidia-container-toolkit installé (https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/install-guide.html)
+#   - Vérifier : nvidia-smi && docker run --rm --gpus all nvidia/cuda:12.0-base nvidia-smi
+
+services:
+  buzz-crew-ollama:
+    deploy:
+      resources:
+        limits:
+          memory: 6g
+        reservations:
+          memory: 1g
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

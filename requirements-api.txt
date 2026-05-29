@@ -1,0 +1,18 @@
+# Dépendances du service API uniquement (src/api/main.py)
+# Image Docker allégée — pas de scraping ni d'orchestration IA
+
+# ── API web ──────────────────────────────────────
+fastapi
+uvicorn[standard]
+
+# ── Validation / Auth ─────────────────────────────
+pydantic
+PyJWT
+python-dotenv
+
+# ── Classifier (feedback/vote) ───────────────────
+sentence-transformers
+scikit-learn
+pandas
+joblib
+termcolor
